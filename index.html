@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PromptLab</title>
+<style>
+  :root { --bg:#f6f7fb; --kart:#fff; --yazi:#1c1e29; --soluk:#6b7080; --ana:#4f46e5; --cizgi:#e2e4ee; --hata:#c0392b; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#14151c; --kart:#1d1f2b; --yazi:#eceef7; --soluk:#9aa0b5; --ana:#818cf8; --cizgi:#2e3144; --hata:#ff8a7a; }
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, sans-serif; background:var(--bg); color:var(--yazi); }
+  main { max-width: 680px; margin: 0 auto; padding: 24px 16px 48px; }
+  h1 { margin: 0 0 4px; font-size: 1.6rem; }
+  .alt { color: var(--soluk); margin: 0 0 20px; }
+  .kart { background: var(--kart); border: 1px solid var(--cizgi); border-radius: 12px; padding: 16px; margin-bottom: 16px; }
+  label { display:block; font-weight:600; margin: 12px 0 6px; }
+  label:first-child { margin-top: 0; }
+  input, select, textarea { width:100%; padding:10px; border:1px solid var(--cizgi); border-radius:8px;
+    background:var(--bg); color:var(--yazi); font: inherit; }
+  textarea { min-height: 120px; resize: vertical; }
+  .gorev { background: var(--bg); border-left: 4px solid var(--ana); padding: 10px 12px; border-radius: 6px; margin-top: 8px; }
+  button { margin-top: 14px; width:100%; padding: 12px; border:0; border-radius: 8px; background: var(--ana);
+    color:#fff; font: inherit; font-weight:600; cursor:pointer; }
+  button:disabled { opacity:.6; cursor: wait; }
+  .hata { color: var(--hata); font-weight: 600; }
+  .puan { margin: 10px 0; }
+  .puan-ust { display:flex; justify-content:space-between; font-weight:600; }
+  .cubuk { height: 10px; background: var(--cizgi); border-radius: 6px; overflow: hidden; margin-top: 4px; }
+  .cubuk > div { height:100%; background: var(--ana); }
+  .gizli { display:none; }
+  .geri { white-space: pre-wrap; line-height: 1.5; }
+</style>
+</head>
+<body>
+<main>
+  <h1>PromptLab</h1>
+  <p class="alt">Yapay zekâya verdiğin komutu yaz, nasıl olduğunu birlikte değerlendirelim.</p>
+
+  <div class="kart">
+    <label for="kod">Öğrenci kodun</label>
+    <input id="kod" placeholder="OGR-001" autocomplete="off">
+
+    <label for="gorev">Görev</label>
+    <select id="gorev"></select>
+    <div class="gorev" id="gorevMetni"></div>
+
+    <label for="prompt">Yapay zekâya vereceğin komut (prompt)</label>
+    <textarea id="prompt" maxlength="1000" placeholder="Komutunu buraya yaz. Kişisel bilgi (ad, telefon, adres) yazma."></textarea>
+
+    <button id="gonder">Değerlendir</button>
+    <p class="hata gizli" id="hata"></p>
+  </div>
+
+  <div class="kart gizli" id="sonuc">
+    <h2 style="margin-top:0">Sonuç <span id="levelEtiket" style="color:var(--soluk);font-weight:400"></span></h2>
+    <div id="puanlar"></div>
+    <h3>Geri bildirim</h3>
+    <div class="geri" id="geri"></div>
+  </div>
+</main>
+
+<script>
+  // Backend'deki GOREVLER ile aynı kimlikler ve metinler olmalı
+  const GOREVLER = {
+    g1: "Yapay zekâdan fotosentezi 9. sınıf öğrencisine anlatmasını iste.",
+    g2: "Yapay zekâdan Osmanlı'nın kuruluş dönemi için 5 soruluk bir quiz hazırlamasını iste.",
+  };
+  const KRITER_ADLARI = { hedef:"Hedef netliği", baglam:"Bağlam", rol:"Rol", format:"Format", kisit:"Kısıt" };
+
+  const $ = (id) => document.getElementById(id);
+  const gorevSecici = $("gorev");
+
+  for (const [id, metin] of Object.entries(GOREVLER)) {
+    const o = document.createElement("option");
+    o.value = id; o.textContent = "Görev " + id.replace("g", "");
+    gorevSecici.appendChild(o);
+  }
+  function gorevGoster() { $("gorevMetni").textContent = GOREVLER[gorevSecici.value]; }
+  gorevSecici.addEventListener("change", gorevGoster);
+  gorevGoster();
+
+  function hataGoster(mesaj) { const h = $("hata"); h.textContent = mesaj; h.classList.toggle("gizli", !mesaj); }
+
+  $("gonder").addEventListener("click", async () => {
+    hataGoster("");
+    $("sonuc").classList.add("gizli");
+    const kod = $("kod").value.trim().toUpperCase();
+    const prompt = $("prompt").value.trim();
+    if (!kod || !prompt) return hataGoster("Kodunu ve komutunu yaz.");
+
+    const buton = $("gonder");
+    buton.disabled = true; buton.textContent = "Değerlendiriliyor...";
+    try {
+      const r = await fetch("/api/degerlendir", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ kod, gorevId: gorevSecici.value, prompt }),
+      });
+      const veri = await r.json();
+      if (!r.ok) throw new Error(veri.hata || "Bir hata oluştu.");
+
+      $("levelEtiket").textContent = "(Level " + veri.level + ")";
+      const kutu = $("puanlar"); kutu.replaceChildren();
+      for (const [anahtar, ad] of Object.entries(KRITER_ADLARI)) {
+        const p = veri.puanlar?.[anahtar];
+        if (p === null || p === undefined) continue;   // bu levelda sayılmayan kriter
+        const satir = document.createElement("div"); satir.className = "puan";
+        const ust = document.createElement("div"); ust.className = "puan-ust";
+        const a = document.createElement("span"); a.textContent = ad;
+        const b = document.createElement("span"); b.textContent = p + " / 5";
+        ust.append(a, b);
+        const cubuk = document.createElement("div"); cubuk.className = "cubuk";
+        const ic = document.createElement("div"); ic.style.width = (p / 5 * 100) + "%";
+        cubuk.appendChild(ic);
+        satir.append(ust, cubuk); kutu.appendChild(satir);
+      }
+      $("geri").textContent = veri.geri_bildirim || "";
+      $("sonuc").classList.remove("gizli");
+    } catch (e) {
+      hataGoster(e.message);
+    } finally {
+      buton.disabled = false; buton.textContent = "Değerlendir";
+    }
+  });
+</script>
+</body>
+</html>
