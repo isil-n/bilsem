@@ -1,0 +1,810 @@
+<!-- Bu dosya Yapay Zekâ Akademisi'nin tek sayfalık öğrenci arayüzüdür:
+     giriş, ana ekran (level/puan/rozet/görevler), görev değerlendirme ekranı ve
+     öğretmen bağlantısıyla (?mod=on veya ?mod=son) açılan ön/son test modunu içerir. -->
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Yapay Zekâ Akademisi — Prompt Lab</title>
+<style>
+  :root {
+    --bg: #f5f6fb;
+    --kart: #ffffff;
+    --yazi: #181a24;
+    --soluk: #565c6e;
+    --ana: #4338ca;
+    --ana-koyu: #3730a3;
+    --cizgi: #dde0ec;
+    --hata: #b91c1c;
+    --hata-bg: #fef2f2;
+    --uyari-bg: #fffbeb;
+    --uyari-yazi: #92400e;
+    --basari-bg: #ecfdf5;
+    --basari-yazi: #065f46;
+    --rozet-bg: #eef2ff;
+    --rozet-yazi: #3730a3;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #11131a;
+      --kart: #1b1e2b;
+      --yazi: #eceef7;
+      --soluk: #a2a8bd;
+      --ana: #6366f1;
+      --ana-koyu: #4f46e5;
+      --cizgi: #2f3448;
+      --hata: #fca5a5;
+      --hata-bg: #3b171b;
+      --uyari-bg: #2e2412;
+      --uyari-yazi: #fcd34d;
+      --basari-bg: #0f2f24;
+      --basari-yazi: #6ee7b7;
+      --rozet-bg: #252847;
+      --rozet-yazi: #c7d2fe;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--yazi);
+    line-height: 1.5;
+  }
+  main { max-width: 760px; margin: 0 auto; padding: 24px 16px 56px; }
+  h1 { margin: 0 0 4px; font-size: 1.6rem; }
+  h2 { margin: 0 0 12px; font-size: 1.2rem; }
+  h3 { margin: 16px 0 6px; font-size: 1rem; }
+  .alt { color: var(--soluk); margin: 0 0 20px; }
+  .kart {
+    background: var(--kart);
+    border: 1px solid var(--cizgi);
+    border-radius: 12px;
+    padding: 18px;
+    margin-bottom: 16px;
+  }
+  .ust-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .ozet-izgara {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 10px;
+    margin: 12px 0;
+  }
+  .ozet-kutu {
+    background: var(--bg);
+    border: 1px solid var(--cizgi);
+    border-radius: 10px;
+    padding: 10px 12px;
+  }
+  .ozet-etiket { font-size: 0.82rem; color: var(--soluk); }
+  .ozet-deger { font-size: 1.2rem; font-weight: 700; margin-top: 2px; }
+  .rozet-listesi { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  .rozet {
+    background: var(--rozet-bg);
+    color: var(--rozet-yazi);
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 0.85rem;
+    font-weight: 600;
+  }
+  .gorev-kart-listesi { display: grid; gap: 10px; margin-top: 10px; }
+  .gorev-secenek {
+    text-align: left;
+    background: var(--bg);
+    color: var(--yazi);
+    border: 1px solid var(--cizgi);
+    border-radius: 10px;
+    padding: 12px 14px;
+    margin: 0;
+    width: 100%;
+    cursor: pointer;
+    font: inherit;
+  }
+  .gorev-secenek:hover { border-color: var(--ana); background: var(--kart); }
+  .gorev-secenek strong { display: block; margin-bottom: 4px; }
+  .gorev-secenek span { display: block; font-size: 0.92rem; color: var(--soluk); font-weight: 400; }
+  label { display: block; font-weight: 600; margin: 12px 0 6px; }
+  label:first-child { margin-top: 0; }
+  input, select, textarea {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid var(--cizgi);
+    border-radius: 8px;
+    background: var(--bg);
+    color: var(--yazi);
+    font: inherit;
+  }
+  input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-visible {
+    outline: 3px solid var(--ana);
+    outline-offset: 2px;
+  }
+  textarea { min-height: 130px; resize: vertical; }
+  .sayac-satiri {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+    font-size: 0.85rem;
+    color: var(--soluk);
+    margin-top: 6px;
+  }
+  .gorev-kutusu {
+    background: var(--bg);
+    border-left: 4px solid var(--ana);
+    padding: 12px 14px;
+    border-radius: 6px;
+    margin-top: 8px;
+  }
+  .zayif-kutu {
+    background: var(--bg);
+    border: 1px dashed var(--cizgi);
+    border-radius: 8px;
+    padding: 10px 12px;
+    margin-top: 10px;
+    font-size: 0.92rem;
+  }
+  .uyari {
+    background: var(--uyari-bg);
+    color: var(--uyari-yazi);
+    padding: 10px 12px;
+    border-radius: 8px;
+    font-size: 0.9rem;
+    margin-top: 12px;
+  }
+  .kutlama {
+    background: var(--basari-bg);
+    color: var(--basari-yazi);
+    padding: 12px 14px;
+    border-radius: 8px;
+    font-weight: 600;
+    margin-bottom: 14px;
+  }
+  button {
+    margin-top: 14px;
+    width: 100%;
+    padding: 12px 16px;
+    border: 0;
+    border-radius: 8px;
+    background: var(--ana);
+    color: #ffffff;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  button:hover:not(:disabled) { background: var(--ana-koyu); }
+  button:disabled { opacity: 0.65; cursor: wait; }
+  button.ikincil {
+    width: auto;
+    margin-top: 0;
+    padding: 6px 12px;
+    background: transparent;
+    color: var(--yazi);
+    border: 1px solid var(--cizgi);
+    font-size: 0.88rem;
+  }
+  button.ikincil:hover:not(:disabled) { background: var(--bg); }
+  button.tekrar {
+    background: transparent;
+    color: var(--ana);
+    border: 1px solid var(--ana);
+  }
+  button.tekrar:hover:not(:disabled) { background: var(--bg); }
+  .hata {
+    color: var(--hata);
+    background: var(--hata-bg);
+    padding: 10px 12px;
+    border-radius: 8px;
+    font-weight: 600;
+    margin-top: 12px;
+  }
+  .puan { margin: 10px 0; }
+  .puan-ust { display: flex; justify-content: space-between; font-weight: 600; }
+  .cubuk { height: 10px; background: var(--cizgi); border-radius: 6px; overflow: hidden; margin-top: 4px; }
+  .cubuk > div { height: 100%; background: var(--ana); transition: width 0.3s ease; }
+  .geri { white-space: pre-wrap; }
+  .dipnot { font-size: 0.82rem; color: var(--soluk); margin-top: 16px; }
+  .gizli { display: none; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Yapay Zekâ Akademisi</h1>
+  <p class="alt" id="sayfaAltBaslik">Stajyer olarak sınıfları geç, etkili prompt yazmayı öğren.</p>
+
+  <!-- 1) Giriş Ekranı -->
+  <section class="kart" id="girisEkrani">
+    <h2>Öğrenci Girişi</h2>
+    <form id="girisForm">
+      <label for="kodGirdisi">Öğrenci kodun</label>
+      <input id="kodGirdisi" type="text" inputmode="numeric" placeholder="Örn: 1" autocomplete="off" required>
+      <button type="submit" id="girisButon">Giriş Yap</button>
+    </form>
+    <p class="hata gizli" id="girisHata" role="alert"></p>
+  </section>
+
+  <!-- 2) Ana Ekran (Oyun Modu) -->
+  <section class="gizli" id="anaEkran">
+    <div class="kart">
+      <div class="ust-bar">
+        <div>
+          <strong id="sinifBaslik">Sınıf 1</strong>
+          <div style="font-size: 0.9rem; color: var(--soluk);" id="sinifAciklama"></div>
+        </div>
+        <button type="button" class="ikincil" id="cikisButon">Kod Değiştir</button>
+      </div>
+
+      <div class="ozet-izgara">
+        <div class="ozet-kutu">
+          <div class="ozet-etiket">Öğrenci Kodu</div>
+          <div class="ozet-deger" id="ozetKod">-</div>
+        </div>
+        <div class="ozet-kutu">
+          <div class="ozet-etiket">Toplam Puan</div>
+          <div class="ozet-deger" id="ozetPuan">0</div>
+        </div>
+        <div class="ozet-kutu">
+          <div class="ozet-etiket">Sınıf İlerlemesi</div>
+          <div class="ozet-deger" id="ozetIlerleme">0 / 3</div>
+        </div>
+      </div>
+
+      <div class="puan">
+        <div class="puan-ust">
+          <span>Son 3 deneme ortalaması (Hedef: 3.5 / 5)</span>
+          <span id="ortalamaEtiket">0 / 5</span>
+        </div>
+        <div class="cubuk"><div id="ilerlemeCubuk" style="width: 0%;"></div></div>
+      </div>
+
+      <h3>Rozetlerin</h3>
+      <div class="rozet-listesi" id="rozetListesi"></div>
+    </div>
+
+    <div class="kart">
+      <h2>Sınıf Görevleri</h2>
+      <p style="margin: 0; color: var(--soluk); font-size: 0.92rem;">Başlamak için bir görev seç:</p>
+      <div class="gorev-kart-listesi" id="gorevListesi"></div>
+    </div>
+  </section>
+
+  <!-- 3) Görev ve Sonuç Ekranı (Oyun Modu) -->
+  <section class="gizli" id="gorevEkrani">
+    <div class="kart">
+      <div class="ust-bar">
+        <strong id="seciliGorevBaslik">Görev</strong>
+        <button type="button" class="ikincil" id="anaEkranaDonButon">← Görevlere Dön</button>
+      </div>
+
+      <div class="gorev-kutusu" id="gorevMetni"></div>
+
+      <div class="zayif-kutu gizli" id="level4Kutusu">
+        <div><strong>Zayıf Prompt:</strong> <span id="zayifPromptMetni"></span></div>
+        <div style="margin-top: 6px;"><strong>Yapay Zekânın Verdiği Zayıf Yanıt:</strong> <span id="zayifCevapMetni"></span></div>
+      </div>
+
+      <label for="promptKutusu">Yapay zekâya vereceğin komut (prompt)</label>
+      <textarea id="promptKutusu" maxlength="1000" placeholder="Komutunu buraya yaz..."></textarea>
+      <div class="sayac-satiri">
+        <span>En az 3, en fazla 1000 karakter</span>
+        <span id="karakterSayaci">1000 karakter kaldı</span>
+      </div>
+
+      <div class="uyari">
+        Komutuna kişisel bilgi (ad, soyad, telefon, adres) yazma.
+      </div>
+
+      <button type="button" id="gonderButon">Değerlendir</button>
+      <p class="hata gizli" id="gorevHata" role="alert"></p>
+    </div>
+
+    <div class="kart gizli" id="sonucEkrani" aria-live="polite">
+      <div class="kutlama gizli" id="kutlamaKutusu"></div>
+      <h2>Değerlendirme Sonucu <span id="denemePuanEtiketi" style="color: var(--soluk); font-weight: 400;"></span></h2>
+      <div id="puanlarKutusu"></div>
+      <h3>Geri Bildirim</h3>
+      <div class="geri" id="geriBildirimKutusu"></div>
+      <button type="button" class="tekrar" id="tekrarDeneButon">Promptunu geliştirip tekrar dene</button>
+    </div>
+  </section>
+
+  <!-- 4) Ön Test Yapay Zekâ Kullanım Anketi (?mod=on başında gösterilir) -->
+  <section class="kart gizli" id="anketEkrani">
+    <h2>Yapay Zekâ Kullanım Alışkanlıkları Anketi</h2>
+    <p style="margin-top: 0; color: var(--soluk); font-size: 0.92rem;">
+      Ön test görevlerine geçmeden önce yapay zekâ kullanım alışkanlıklarınla ilgili bu kısa soruları yanıtla. Ad-soyad gibi kişisel bilgi istenmez.
+    </p>
+    <form id="anketForm">
+      <label for="anketYas">1. Yaşınız</label>
+      <input id="anketYas" type="number" min="12" max="22" placeholder="Örn: 15" required>
+
+      <label for="anketSiklik">2. Yapay zekâ kullanma sıklığınız</label>
+      <select id="anketSiklik" required>
+        <option value="">Seçiniz...</option>
+        <option value="Her gün">Her gün</option>
+        <option value="Haftada birkaç kez">Haftada birkaç kez</option>
+        <option value="Ayda birkaç kez">Ayda birkaç kez</option>
+        <option value="Nadiren / Hiç">Nadiren / Hiç</option>
+      </select>
+
+      <label for="anketAlan">3. Yapay zekâyı en çok hangi alanda kullanıyorsunuz?</label>
+      <select id="anketAlan" required>
+        <option value="">Seçiniz...</option>
+        <option value="Ders çalışma ve ödev">Ders çalışma ve ödev</option>
+        <option value="Bilgi araştırma">Bilgi araştırma</option>
+        <option value="Kodlama ve teknoloji">Kodlama ve teknoloji</option>
+        <option value="Metin / içerik oluşturma">Metin / içerik oluşturma</option>
+        <option value="Günlük yaşam ve eğlence">Günlük yaşam ve eğlence</option>
+        <option value="Kullanmıyorum">Kullanmıyorum</option>
+      </select>
+
+      <label for="anketTercih">4. Tercih ettiğiniz yapay zekâ hangisidir?</label>
+      <select id="anketTercih" required>
+        <option value="">Seçiniz...</option>
+        <option value="ChatGPT">ChatGPT</option>
+        <option value="Gemini">Gemini</option>
+        <option value="Copilot">Copilot</option>
+        <option value="Claude">Claude</option>
+        <option value="Diğer / Yok">Diğer / Yok</option>
+      </select>
+
+      <label for="anketSoruSayisi">5. Yapay zekâdan istediğiniz yanıtı almak için ortalama kaç soru sormanız gerekiyor?</label>
+      <select id="anketSoruSayisi" required>
+        <option value="">Seçiniz...</option>
+        <option value="1 soru yeterli oluyor">1 soru yeterli oluyor</option>
+        <option value="2-3 soru">2-3 soru</option>
+        <option value="4-5 soru">4-5 soru</option>
+        <option value="5'ten fazla">5'ten fazla</option>
+      </select>
+
+      <label for="anketBaglam">6. Yapay zekâ kullanırken istediğiniz yanıtı alabilmek için ek bilgi veya bağlam sağlama ihtiyacı hissediyor musunuz?</label>
+      <select id="anketBaglam" required>
+        <option value="">Seçiniz...</option>
+        <option value="Her zaman">Her zaman</option>
+        <option value="Sıklıkla">Sıklıkla</option>
+        <option value="Bazen">Bazen</option>
+        <option value="Nadiren / Hiç">Nadiren / Hiç</option>
+      </select>
+
+      <label for="anketBeklenti">7. İhtiyacınızı tam olarak ifade edemediğinizden dolayı beklentinizi karşılamayan yanıtlarla ne sıklıkla karşılaşıyorsunuz?</label>
+      <select id="anketBeklenti" required>
+        <option value="">Seçiniz...</option>
+        <option value="Her zaman">Her zaman</option>
+        <option value="Sıklıkla">Sıklıkla</option>
+        <option value="Bazen">Bazen</option>
+        <option value="Nadiren / Hiç">Nadiren / Hiç</option>
+      </select>
+
+      <label for="anketSonlandirma">8. Yapay zekânın verdiği yanıtı yetersiz bulduğunuz için konuşmayı sonlandırdığınız oluyor mu?</label>
+      <select id="anketSonlandirma" required>
+        <option value="">Seçiniz...</option>
+        <option value="Sık sık">Sık sık</option>
+        <option value="Bazen">Bazen</option>
+        <option value="Nadiren">Nadiren</option>
+        <option value="Hiç">Hiç</option>
+      </select>
+
+      <label for="anketEkstra">9. Eklemek istediğiniz ekstra bir şey var mı? (İsteğe bağlı)</label>
+      <textarea id="anketEkstra" maxlength="500" placeholder="Görüş veya deneyimini kısaca yazabilirsin..." style="min-height: 80px;"></textarea>
+
+      <button type="submit" id="anketGonderButon">Anketi Kaydet ve Ön Test Görevlerine Geç</button>
+    </form>
+    <p class="hata gizli" id="anketHata" role="alert"></p>
+  </section>
+
+  <!-- 5) Ön / Son Test Ekranı (?mod=on veya ?mod=son) -->
+  <section class="kart gizli" id="testEkrani" aria-live="polite">
+    <div class="ust-bar">
+      <strong id="testBaslik">Ön Test</strong>
+      <span id="testAdimEtiketi" style="color: var(--soluk); font-size: 0.9rem;"></span>
+    </div>
+    <p style="margin-top: 0; color: var(--soluk); font-size: 0.92rem;">
+      Bu bölümde geri bildirim gösterilmez. Her görev için en iyi komutunu yazıp gönder.
+    </p>
+    <div class="gorev-kutusu" id="testGorevMetni"></div>
+
+    <label for="testPromptKutusu">Yapay zekâya vereceğin komut (prompt)</label>
+    <textarea id="testPromptKutusu" maxlength="1000" placeholder="Komutunu buraya yaz..."></textarea>
+    <div class="sayac-satiri">
+      <span>En az 3, en fazla 1000 karakter</span>
+      <span id="testKarakterSayaci">1000 karakter kaldı</span>
+    </div>
+    <div class="uyari">Komutuna kişisel bilgi (ad, soyad, telefon, adres) yazma.</div>
+
+    <button type="button" id="testGonderButon">Yanıtı Kaydet ve İlerle</button>
+    <p class="hata gizli" id="testHata" role="alert"></p>
+    <div class="kutlama gizli" id="testBitisKutusu" style="margin-top: 14px; margin-bottom: 0;"></div>
+  </section>
+
+  <p class="dipnot">
+    Bilgilendirme: Yazdığın komutlar değerlendirme amacıyla yapay zekâ servisine (Google Gemini) gönderilir. Ad, soyad veya okul numarası toplanmaz.
+  </p>
+</main>
+
+<script>
+  const KRITER_ADLARI = {
+    hedef: "Hedef netliği",
+    baglam: "Bağlam",
+    rol: "Rol",
+    format: "Format",
+    kisit: "Kısıt",
+  };
+
+  const OTURUM_ANAHTARI = "yzAkademisiOgrenciKodu";
+  const $ = (id) => document.getElementById(id);
+
+  const urlParam = new URLSearchParams(window.location.search);
+  const testModu = urlParam.get("mod") === "on" || urlParam.get("mod") === "son" ? urlParam.get("mod") : null;
+
+  let aktifGorev = null;
+  let testGorevleri = [];
+  let testSirasi = 0;
+
+  function hataGoster(elemanId, mesaj) {
+    const el = $(elemanId);
+    el.textContent = mesaj || "";
+    el.classList.toggle("gizli", !mesaj);
+  }
+
+  async function guvenliJsonOku(yanit) {
+    const metin = await yanit.text();
+    try {
+      return metin ? JSON.parse(metin) : {};
+    } catch {
+      throw new Error(`Sunucu yanıtı okunamadı (HTTP ${yanit.status}). API sunucusunun çalıştığından emin ol.`);
+    }
+  }
+
+  function sayaciGuncelle(inputId, sayacId) {
+    const kalan = 1000 - $(inputId).value.length;
+    $(sayacId).textContent = `${kalan} karakter kaldı`;
+  }
+
+  function tumEkranlariGizle() {
+    $("girisEkrani").classList.add("gizli");
+    $("anaEkran").classList.add("gizli");
+    $("gorevEkrani").classList.add("gizli");
+    $("anketEkrani").classList.add("gizli");
+    $("testEkrani").classList.add("gizli");
+  }
+
+  async function oyunEkraniniYukle(kod) {
+    const [ilerlemeYanit, gorevlerYanit] = await Promise.all([
+      fetch(`/api/ilerleme?kod=${encodeURIComponent(kod)}`),
+      fetch(`/api/gorevler?kod=${encodeURIComponent(kod)}`),
+    ]);
+
+    const ilerleme = await guvenliJsonOku(ilerlemeYanit);
+    if (!ilerlemeYanit.ok) throw new Error(ilerleme.hata || "İlerleme bilgisi alınamadı.");
+
+    const gorevVeri = await guvenliJsonOku(gorevlerYanit);
+    if (!gorevlerYanit.ok) throw new Error(gorevVeri.hata || "Görevler alınamadı.");
+
+    $("sinifBaslik").textContent = ilerleme.level_baslik;
+    $("sinifAciklama").textContent = ilerleme.level_aciklama;
+    $("ozetKod").textContent = ilerleme.kod;
+    $("ozetPuan").textContent = String(ilerleme.toplam_puan);
+
+    const il = ilerleme.level_ilerleme;
+    $("ozetIlerleme").textContent = `${il.yapilan_deneme} / ${il.gereken_deneme} deneme`;
+    $("ortalamaEtiket").textContent = `${il.son_uc_ortalama} / 5`;
+    const yuzde = Math.min(100, Math.round((il.son_uc_ortalama / 5) * 100));
+    $("ilerlemeCubuk").style.width = `${yuzde}%`;
+
+    const rozetKutu = $("rozetListesi");
+    rozetKutu.replaceChildren();
+    if (!ilerleme.rozetler || ilerleme.rozetler.length === 0) {
+      const bos = document.createElement("span");
+      bos.style.color = "var(--soluk)";
+      bos.style.fontSize = "0.9rem";
+      bos.textContent = "Henüz rozet yok. İlk denemeni yaparak başla!";
+      rozetKutu.appendChild(bos);
+    } else {
+      for (const r of ilerleme.rozetler) {
+        const span = document.createElement("span");
+        span.className = "rozet";
+        span.title = r.aciklama || "";
+        span.textContent = r.ad;
+        rozetKutu.appendChild(span);
+      }
+    }
+
+    const gorevKutu = $("gorevListesi");
+    gorevKutu.replaceChildren();
+    for (const g of gorevVeri.gorevler) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "gorev-secenek";
+      const baslik = document.createElement("strong");
+      baslik.textContent = g.baslik;
+      const aciklama = document.createElement("span");
+      aciklama.textContent = g.metin;
+      btn.append(baslik, aciklama);
+      btn.addEventListener("click", () => gorevAc(g));
+      gorevKutu.appendChild(btn);
+    }
+
+    tumEkranlariGizle();
+    $("anaEkran").classList.remove("gizli");
+  }
+
+  function gorevAc(gorev) {
+    aktifGorev = gorev;
+    hataGoster("gorevHata", "");
+    $("sonucEkrani").classList.add("gizli");
+    $("kutlamaKutusu").classList.add("gizli");
+    $("seciliGorevBaslik").textContent = gorev.baslik;
+    $("gorevMetni").textContent = gorev.metin;
+
+    const level4Var = Boolean(gorev.zayifPrompt && gorev.zayifCevap);
+    $("level4Kutusu").classList.toggle("gizli", !level4Var);
+    if (level4Var) {
+      $("zayifPromptMetni").textContent = gorev.zayifPrompt;
+      $("zayifCevapMetni").textContent = gorev.zayifCevap;
+    }
+
+    $("promptKutusu").value = "";
+    sayaciGuncelle("promptKutusu", "karakterSayaci");
+    tumEkranlariGizle();
+    $("gorevEkrani").classList.remove("gizli");
+    $("promptKutusu").focus();
+  }
+
+  async function testModunuYukle(kod) {
+    $("sayfaAltBaslik").textContent =
+      testModu === "on" ? "Araştırma Ön Testi" : "Araştırma Son Testi";
+    $("testBaslik").textContent = testModu === "on" ? "Ön Test" : "Son Test";
+
+    if (testModu === "on" && kod) {
+      const anketYanit = await fetch(`/api/anket?kod=${encodeURIComponent(kod)}`);
+      const anketVeri = await guvenliJsonOku(anketYanit);
+      if (!anketYanit.ok) throw new Error(anketVeri.hata || "Anket durumu kontrol edilemedi.");
+      if (!anketVeri.tamamlandi) {
+        tumEkranlariGizle();
+        $("anketEkrani").classList.remove("gizli");
+        return;
+      }
+    }
+
+    const yanit = await fetch(`/api/gorevler?mod=${encodeURIComponent(testModu)}`);
+    const veri = await guvenliJsonOku(yanit);
+    if (!yanit.ok) throw new Error(veri.hata || "Test görevleri yüklenemedi.");
+
+    testGorevleri = veri.gorevler || [];
+    testSirasi = 0;
+    testAdiminiGoster();
+    tumEkranlariGizle();
+    $("testEkrani").classList.remove("gizli");
+  }
+
+  function testAdiminiGoster() {
+    hataGoster("testHata", "");
+    $("testBitisKutusu").classList.add("gizli");
+
+    if (testSirasi >= testGorevleri.length) {
+      $("testAdimEtiketi").textContent = "Tamamlandı";
+      $("testGorevMetni").textContent = "Tüm test görevlerini tamamladın.";
+      $("testPromptKutusu").classList.add("gizli");
+      $("testGonderButon").classList.add("gizli");
+      $("testBitisKutusu").textContent = "Teşekkürler! Tüm yanıtların başarıyla kaydedildi.";
+      $("testBitisKutusu").classList.remove("gizli");
+      return;
+    }
+
+    const g = testGorevleri[testSirasi];
+    $("testAdimEtiketi").textContent = `${testSirasi + 1} / ${testGorevleri.length}`;
+    $("testGorevMetni").textContent = g.metin;
+    $("testPromptKutusu").value = "";
+    sayaciGuncelle("testPromptKutusu", "testKarakterSayaci");
+    $("testPromptKutusu").focus();
+  }
+
+  $("girisForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    hataGoster("girisHata", "");
+    const kod = $("kodGirdisi").value.trim();
+    if (!/^\d{1,6}$/.test(kod)) {
+      return hataGoster("girisHata", "Öğrenci kodu 1, 2, 3 gibi yalnızca rakam olmalı.");
+    }
+
+    const buton = $("girisButon");
+    buton.disabled = true;
+    buton.textContent = "Kontrol ediliyor...";
+    try {
+      sessionStorage.setItem(OTURUM_ANAHTARI, kod);
+      if (testModu) {
+        await testModunuYukle(kod);
+      } else {
+        await oyunEkraniniYukle(kod);
+      }
+    } catch (err) {
+      sessionStorage.removeItem(OTURUM_ANAHTARI);
+      hataGoster("girisHata", err.message || "Giriş yapılamadı.");
+    } finally {
+      buton.disabled = false;
+      buton.textContent = "Giriş Yap";
+    }
+  });
+
+  $("cikisButon").addEventListener("click", () => {
+    sessionStorage.removeItem(OTURUM_ANAHTARI);
+    tumEkranlariGizle();
+    $("girisEkrani").classList.remove("gizli");
+    $("kodGirdisi").focus();
+  });
+
+  $("anaEkranaDonButon").addEventListener("click", async () => {
+    const kod = sessionStorage.getItem(OTURUM_ANAHTARI);
+    if (kod) await oyunEkraniniYukle(kod);
+  });
+
+  $("promptKutusu").addEventListener("input", () => sayaciGuncelle("promptKutusu", "karakterSayaci"));
+  $("testPromptKutusu").addEventListener("input", () => sayaciGuncelle("testPromptKutusu", "testKarakterSayaci"));
+
+  $("tekrarDeneButon").addEventListener("click", () => {
+    $("promptKutusu").focus();
+    $("promptKutusu").scrollIntoView({ behavior: "smooth", block: "center" });
+  });
+
+  $("gonderButon").addEventListener("click", async () => {
+    if (!aktifGorev) return;
+    hataGoster("gorevHata", "");
+    $("sonucEkrani").classList.add("gizli");
+
+    const kod = sessionStorage.getItem(OTURUM_ANAHTARI) || "";
+    const prompt = $("promptKutusu").value;
+    if (prompt.trim().length < 3) {
+      return hataGoster("gorevHata", "Lütfen en az 3 karakterlik bir komut yaz.");
+    }
+
+    const buton = $("gonderButon");
+    buton.disabled = true;
+    buton.textContent = "Değerlendiriliyor...";
+    try {
+      const yanit = await fetch("/api/degerlendir", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ kod, gorevId: aktifGorev.id, prompt }),
+      });
+      const veri = await guvenliJsonOku(yanit);
+      if (!yanit.ok) throw new Error(veri.hata || "Bir hata oluştu.");
+
+      const kutlamaParcalari = [];
+      if (veri.level_atladi) kutlamaParcalari.push(`Tebrikler! Sınıf ${veri.level} seviyesine yükseldin!`);
+      if (veri.yeni_rozetler && veri.yeni_rozetler.length > 0) {
+        const adlar = veri.yeni_rozetler.map((r) => r.ad).join(", ");
+        kutlamaParcalari.push(`Yeni rozet kazandın: ${adlar}`);
+      }
+      const kutlama = $("kutlamaKutusu");
+      kutlama.textContent = kutlamaParcalari.join(" • ");
+      kutlama.classList.toggle("gizli", kutlamaParcalari.length === 0);
+
+      $("denemePuanEtiketi").textContent = `(+${veri.deneme_puani} puan)`;
+
+      const kutu = $("puanlarKutusu");
+      kutu.replaceChildren();
+      for (const [anahtar, ad] of Object.entries(KRITER_ADLARI)) {
+        const puan = veri.puanlar?.[anahtar];
+        if (puan === null || puan === undefined) continue;
+        const satir = document.createElement("div");
+        satir.className = "puan";
+        const ust = document.createElement("div");
+        ust.className = "puan-ust";
+        const adSpan = document.createElement("span");
+        adSpan.textContent = ad;
+        const puanSpan = document.createElement("span");
+        puanSpan.textContent = `${puan} / 5`;
+        ust.append(adSpan, puanSpan);
+        const cubuk = document.createElement("div");
+        cubuk.className = "cubuk";
+        const dolgu = document.createElement("div");
+        dolgu.style.width = `${(puan / 5) * 100}%`;
+        cubuk.appendChild(dolgu);
+        satir.append(ust, cubuk);
+        kutu.appendChild(satir);
+      }
+
+      // Güvenlik: yapay zekâ çıktısı her zaman textContent ile yazılır (XSS koruması)
+      $("geriBildirimKutusu").textContent = veri.geri_bildirim || "";
+      $("sonucEkrani").classList.remove("gizli");
+    } catch (err) {
+      hataGoster("gorevHata", err.message || "Sunucuya ulaşılamadı.");
+    } finally {
+      buton.disabled = false;
+      buton.textContent = "Değerlendir";
+    }
+  });
+
+  $("testGonderButon").addEventListener("click", async () => {
+    hataGoster("testHata", "");
+    const kod = sessionStorage.getItem(OTURUM_ANAHTARI) || "";
+    const prompt = $("testPromptKutusu").value;
+    if (prompt.trim().length < 3) {
+      return hataGoster("testHata", "Lütfen en az 3 karakterlik bir komut yaz.");
+    }
+
+    const g = testGorevleri[testSirasi];
+    const buton = $("testGonderButon");
+    buton.disabled = true;
+    buton.textContent = "Kaydediliyor...";
+    try {
+      const yanit = await fetch("/api/test", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ kod, tur: testModu, gorevId: g.id, prompt }),
+      });
+      const veri = await guvenliJsonOku(yanit);
+      if (!yanit.ok) throw new Error(veri.hata || "Kayıt sırasında hata oluştu.");
+
+      testSirasi += 1;
+      testAdiminiGoster();
+    } catch (err) {
+      hataGoster("testHata", err.message || "Sunucuya ulaşılamadı.");
+    } finally {
+      buton.disabled = false;
+      buton.textContent = "Yanıtı Kaydet ve İlerle";
+    }
+  });
+
+  $("anketForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    hataGoster("anketHata", "");
+    const kod = sessionStorage.getItem(OTURUM_ANAHTARI) || "";
+    const buton = $("anketGonderButon");
+    buton.disabled = true;
+    buton.textContent = "Kaydediliyor...";
+    try {
+      const yanit = await fetch("/api/anket", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          kod,
+          yas: Number($("anketYas").value),
+          kullanim_sikligi: $("anketSiklik").value,
+          kullanim_alani: $("anketAlan").value,
+          tercih_yz: $("anketTercih").value,
+          ortalama_soru_sayisi: $("anketSoruSayisi").value,
+          ek_baglam_ihtiyaci: $("anketBaglam").value,
+          beklenti_karsilamama_sikligi: $("anketBeklenti").value,
+          konusma_sonlandirma: $("anketSonlandirma").value,
+          ekstra_gorus: $("anketEkstra").value.trim(),
+        }),
+      });
+      const veri = await guvenliJsonOku(yanit);
+      if (!yanit.ok) throw new Error(veri.hata || "Anket kaydedilemedi.");
+      await testModunuYukle(kod);
+    } catch (err) {
+      hataGoster("anketHata", err.message || "Sunucuya ulaşılamadı.");
+    } finally {
+      buton.disabled = false;
+      buton.textContent = "Anketi Kaydet ve Ön Test Görevlerine Geç";
+    }
+  });
+
+  (async function baslat() {
+    const kayitliKod = sessionStorage.getItem(OTURUM_ANAHTARI);
+    if (kayitliKod) {
+      try {
+        if (testModu) {
+          await testModunuYukle(kayitliKod);
+        } else {
+          await oyunEkraniniYukle(kayitliKod);
+        }
+        return;
+      } catch {
+        sessionStorage.removeItem(OTURUM_ANAHTARI);
+      }
+    }
+    tumEkranlariGizle();
+    $("girisEkrani").classList.remove("gizli");
+  })();
+</script>
+</body>
+</html>

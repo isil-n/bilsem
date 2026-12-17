@@ -1,0 +1,7 @@
+{
+  "name": "bilsem-prompt-akademisi",
+  "version": "0.1.0",
+  "description": "Lise öğrencilerine prompt yazma becerisi kazandıran oyunlaştırılmış e-öğrenme ve TÜBİTAK 2204-A araştırma platformu.",
+  "type": "module",
+  "private": true
+}
